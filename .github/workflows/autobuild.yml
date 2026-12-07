@@ -47,6 +47,22 @@ jobs:
           node-version: '26.14.0'
           cache: 'pnpm'
 
+      - name: Fix prebuild Cargo.toml path
+        shell: bash
+        run: |
+          node <<'EOF'
+          const fs = require('fs');
+          const p = 'scripts/prebuild.mjs';
+          const content = fs.readFileSync(p, 'utf8');
+          fs.writeFileSync(
+            p,
+            content.replace(
+              "path.join(cwd, 'src-tauri', 'Cargo.toml')",
+              "path.join(cwd, 'Cargo.toml')"
+            )
+          );
+          EOF
+
       - name: Pnpm install and check
         run: |
           pnpm i
@@ -56,9 +72,15 @@ jobs:
         run: pnpm release-version autobuild-latest
 
       - name: Disable updater artifact signing
-        shell: pwsh
+        shell: bash
         run: |
-          node -e "const fs=require('fs'),p='src-tauri/tauri.conf.json',c=JSON.parse(fs.readFileSync(p,'utf8'));c.bundle.createUpdaterArtifacts=false;fs.writeFileSync(p,JSON.stringify(c,null,2))"
+          node <<'EOF'
+          const fs = require('fs');
+          const p = 'src-tauri/tauri.conf.json';
+          const conf = JSON.parse(fs.readFileSync(p, 'utf8'));
+          conf.bundle.createUpdaterArtifacts = false;
+          fs.writeFileSync(p, JSON.stringify(conf, null, 2));
+          EOF
 
       - name: Tauri build for Windows
         uses: tauri-apps/tauri-action@v1
