@@ -86,12 +86,23 @@ jobs:
         uses: tauri-apps/tauri-action@v1
         env:
           NODE_OPTIONS: '--max_old_space_size=4096'
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ env.TAG_NAME }}
-          releaseName: 'Clash Verge Rev ${{ env.TAG_CHANNEL }}'
-          releaseBody: 'AutoBuild for Windows x64.'
-          releaseDraft: false
-          prerelease: true
           tauriScript: pnpm
-          args: --target x86_64-pc-windows-msvc
+          args: --target x86_64-pc-windows-msvc -b nsis
+
+      - name: Upload Artifacts (Windows)
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+          if-no-files-found: error
+
+      - name: Upload Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ env.TAG_NAME }}
+          target_commitish: ${{ github.sha }}
+          name: 'Clash Verge Rev ${{ env.TAG_CHANNEL }}'
+          prerelease: false
+          token: ${{ secrets.GITHUB_TOKEN }}
+          files: target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
